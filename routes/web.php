@@ -11,3 +11,6 @@ Route::get('/', function () {
 Route::resource('penerima', PenerimaController::class)
     ->parameters(['penerima' => 'id_penerima'])
     ->except(['show']);
+Route::get('/', function () {
+    return redirect('/penerima');
+});
