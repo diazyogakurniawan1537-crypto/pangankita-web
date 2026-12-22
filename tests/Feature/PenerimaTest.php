@@ -271,4 +271,120 @@ class PenerimaTest extends TestCase
             'id_penerima' => $penerima->id_penerima,
         ]);
     }
+
+    public function test_index_filter_kategori_bekerja(): void
+    {
+        Penerima::create($this->validPayload([
+            'nik_nib' => '3201011203900001',
+            'nama_penerima' => 'Siti Aminah',
+            'kategori' => 'RT_Desil_1_2',
+        ]));
+        Penerima::create($this->validPayload([
+            'nik_nib' => '9120100123456',
+            'nama_penerima' => 'Warung Berkah',
+            'kategori' => 'UMKM_Mikro',
+        ]));
+
+        $response = $this->get(route('penerima.index', ['kategori' => 'UMKM_Mikro']));
+
+        $response->assertOk();
+        $response->assertSee('Warung Berkah');
+        $response->assertDontSee('Siti Aminah');
+    }
+
+    public function test_index_filter_kategori_dan_pencarian_digabung(): void
+    {
+        Penerima::create($this->validPayload([
+            'nik_nib' => '3201011203900001',
+            'nama_penerima' => 'Berkah Rumah Tangga',
+            'kategori' => 'RT_Desil_1_2',
+        ]));
+        for ($i = 1; $i <= 11; $i++) {
+            Penerima::create($this->validPayload([
+                'nik_nib' => sprintf('912010012%04d', $i),
+                'nama_penerima' => sprintf('Berkah UMKM %02d', $i),
+                'kategori' => 'UMKM_Mikro',
+            ]));
+        }
+
+        $response = $this->get(route('penerima.index', [
+            'q' => 'Berkah',
+            'kategori' => 'UMKM_Mikro',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Berkah UMKM');
+        $response->assertDontSee('Berkah Rumah Tangga');
+        $response->assertViewHas('penerima', fn ($paginator) => $paginator->total() === 11 && $paginator->count() === 10);
+        $response->assertSee('q=Berkah', false);
+        $response->assertSee('kategori=UMKM_Mikro', false);
+    }
+
+    public function test_index_kategori_tidak_valid_diabaikan_tanpa_error(): void
+    {
+        Penerima::create($this->validPayload([
+            'nik_nib' => '3201011203900001',
+            'nama_penerima' => 'Siti Aminah',
+            'kategori' => 'RT_Desil_1_2',
+        ]));
+        Penerima::create($this->validPayload([
+            'nik_nib' => '9120100123456',
+            'nama_penerima' => 'Warung Berkah',
+            'kategori' => 'UMKM_Mikro',
+        ]));
+
+        $response = $this->get(route('penerima.index', ['kategori' => 'tidak_valid']));
+
+        $response->assertOk();
+        $response->assertSee('Siti Aminah');
+        $response->assertSee('Warung Berkah');
+        $response->assertViewHas('kategori', '');
+    }
+
+    public function test_model_kuota_awal_dan_persen_kuota_dibatasi_0_sampai_100(): void
+    {
+        $normal = new Penerima(['kategori' => 'RT_Desil_1_2', 'sisa_kuota' => 10]);
+        $this->assertSame(20, $normal->kuota_awal);
+        $this->assertSame(50, $normal->persen_kuota);
+
+        $diAtas = new Penerima(['kategori' => 'RT_Desil_3_4', 'sisa_kuota' => 25]);
+        $this->assertSame(20, $diAtas->kuota_awal);
+        $this->assertSame(100, $diAtas->persen_kuota);
+
+        $nol = new Penerima(['kategori' => 'UMKM_Mikro', 'sisa_kuota' => 0]);
+        $this->assertSame(20, $nol->kuota_awal);
+        $this->assertSame(0, $nol->persen_kuota);
+
+        $negatif = new Penerima(['kategori' => 'UMKM_Mikro', 'sisa_kuota' => -5]);
+        $this->assertSame(0, $negatif->persen_kuota);
+
+        $fallback = new Penerima(['kategori' => 'Kategori_Tidak_Dikenal', 'sisa_kuota' => 5]);
+        $this->assertSame(20, $fallback->kuota_awal);
+        $this->assertSame(25, $fallback->persen_kuota);
+    }
+
+    public function test_index_menampilkan_bar_kuota_hijau_dan_merah_saat_dibawah_20_persen(): void
+    {
+        Penerima::create($this->validPayload([
+            'nik_nib' => '3201011203900001',
+            'nama_penerima' => 'Kuota Kritis',
+            'sisa_kuota' => 3, // 15%
+        ]));
+        Penerima::create($this->validPayload([
+            'nik_nib' => '3201011203900002',
+            'nama_penerima' => 'Kuota Aman',
+            'sisa_kuota' => 10, // 50%
+        ]));
+
+        $response = $this->get(route('penerima.index'));
+
+        $response->assertOk();
+        $response->assertSee('role="progressbar"', false);
+        $response->assertSee('aria-valuemin="0"', false);
+        $response->assertSee('aria-valuemax="100"', false);
+        $response->assertSee('aria-valuenow="15"', false);
+        $response->assertSee('background-color: #E24B4A;', false);
+        $response->assertSee('aria-valuenow="50"', false);
+        $response->assertSee('background-color: #1D9E75;', false);
+    }
 }

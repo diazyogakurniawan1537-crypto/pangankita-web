@@ -16,6 +16,8 @@ class PenerimaController extends Controller
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
+        $rawKategori = trim((string) $request->query('kategori', ''));
+        $kategori = array_key_exists($rawKategori, Penerima::KATEGORI_LABELS) ? $rawKategori : '';
 
         $penerima = Penerima::query()
             ->when($q !== '', function ($query) use ($q) {
@@ -24,6 +26,9 @@ class PenerimaController extends Controller
                         ->orWhere('nik_nib', 'like', "%{$q}%");
                 });
             })
+            ->when($kategori !== '', function ($query) use ($kategori) {
+                $query->where('kategori', $kategori);
+            })
             ->orderByDesc('id_penerima')
             ->paginate(10)
             ->withQueryString();
@@ -31,6 +36,8 @@ class PenerimaController extends Controller
         return view('penerima.index', [
             'penerima' => $penerima,
             'q' => $q,
+            'kategori' => $kategori,
+            'kategoriOptions' => Penerima::KATEGORI_LABELS,
         ]);
     }
 
