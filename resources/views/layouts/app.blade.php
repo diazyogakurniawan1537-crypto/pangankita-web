@@ -13,6 +13,7 @@
         }
         .sidebar {
             width: 250px;
+            flex-shrink: 0;
             min-height: 100vh;
             background-color: #065f46;
             color: #ffffff;
@@ -41,40 +42,96 @@
             background-color: #047857;
             color: #ffffff;
         }
+        .text-emerald {
+            color: #059669;
+        }
+        .bg-emerald-subtle {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        .emerald-pagination .pagination {
+            margin-bottom: 0;
+        }
+        .emerald-pagination .page-item.active .page-link {
+            background-color: #059669;
+            border-color: #059669;
+            color: #ffffff;
+        }
+        .emerald-pagination .page-link {
+            color: #065f46;
+        }
     </style>
 </head>
 <body>
     <div class="d-flex">
         <aside class="sidebar p-3 d-flex flex-column">
-            <div class="mb-4 px-2">
-                <h5 class="fw-bold mb-0">PANGANKITA</h5>
+            <a href="{{ route('dashboard') }}" class="mb-4 px-2 text-decoration-none text-white d-block">
+                <h5 class="fw-bold mb-0">
+                    <i class="bi bi-basket2-fill me-1"></i> PANGANKITA
+                </h5>
                 <small class="text-white-50">Pangan Murah Bersubsidi</small>
-            </div>
-            <nav class="nav flex-column">
-                <a class="nav-link {{ request()->is('/') ? 'active' : '' }}" href="{{ url('/') }}">
+            </a>
+            <nav class="nav flex-column flex-grow-1">
+                <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                     <i class="bi bi-grid me-2"></i> Dashboard
                 </a>
-                <a class="nav-link {{ request()->is('komoditas*') ? 'active' : '' }}" href="{{ url('/komoditas') }}">
+                <a class="nav-link {{ request()->routeIs('komoditas.*') ? 'active' : '' }}" href="{{ route('komoditas.index') }}">
                     <i class="bi bi-box-seam me-2"></i> Master Komoditas
                 </a>
-                <a class="nav-link {{ request()->is('penerima*') ? 'active' : '' }}" href="{{ url('/penerima') }}">
+                <a class="nav-link {{ request()->routeIs('penerima.*') ? 'active' : '' }}" href="{{ route('penerima.index') }}">
                     <i class="bi bi-people me-2"></i> Master Penerima
                 </a>
-                <a class="nav-link {{ request()->is('transaksi/create') ? 'active' : '' }}" href="{{ url('/transaksi/create') }}">
+                <a class="nav-link {{ request()->routeIs('transaksi.create') ? 'active' : '' }}" href="{{ route('transaksi.create') }}">
                     <i class="bi bi-cart-check me-2"></i> Transaksi Penebusan
                 </a>
-                <a class="nav-link {{ request()->is('transaksi') ? 'active' : '' }}" href="{{ url('/transaksi') }}">
+                <a class="nav-link {{ request()->routeIs('transaksi.index') ? 'active' : '' }}" href="{{ route('transaksi.index') }}">
                     <i class="bi bi-clock-history me-2"></i> Riwayat Transaksi
                 </a>
             </nav>
+
+            <div class="pt-3 mt-3 border-top border-success border-opacity-50 px-2">
+                @auth
+                    <div class="small text-white-50 mb-1">Masuk sebagai</div>
+                    <div class="small fw-semibold text-white mb-2 text-truncate" title="{{ auth()->user()->email }}">
+                        <i class="bi bi-person-circle me-1"></i> {{ auth()->user()->name }}
+                    </div>
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-outline-light w-100">
+                            <i class="bi bi-box-arrow-right me-1"></i> Logout
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="btn btn-sm btn-outline-light w-100">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Login Admin
+                    </a>
+                @endauth
+            </div>
         </aside>
 
-        <div class="flex-grow-1">
-            <header class="topbar px-4 py-3 d-flex justify-content-between align-items-center">
+        <div class="flex-grow-1 min-w-0">
+            <header class="topbar px-4 py-3 d-flex justify-content-between align-items-center gap-2">
                 <h6 class="mb-0 fw-semibold">@yield('title', 'Dashboard')</h6>
-                <span class="badge bg-success-subtle text-success-emphasis px-3 py-2">
-                    Kelompok PANGANKITA
-                </span>
+                <div class="d-flex align-items-center gap-2">
+                    @auth
+                        <span class="badge bg-success-subtle text-success-emphasis px-3 py-2">
+                            <i class="bi bi-person-check me-1"></i> {{ auth()->user()->name }}
+                        </span>
+                        <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-box-arrow-right me-1"></i> Keluar
+                            </button>
+                        </form>
+                    @else
+                        <span class="badge bg-success-subtle text-success-emphasis px-3 py-2">
+                            Kelompok PANGANKITA
+                        </span>
+                        <a href="{{ route('login') }}" class="btn btn-sm btn-emerald">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                        </a>
+                    @endauth
+                </div>
             </header>
 
             <main class="p-4">
