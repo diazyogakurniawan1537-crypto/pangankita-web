@@ -12,10 +12,10 @@ class Penerima extends Model
         'UMKM_Mikro' => 'UMKM Mikro',
     ];
 
-    // Asumsi sementara, perlu dikonfirmasi ke Diaz apakah sama untuk semua kategori
+    // Kuota maksimal per bulan sesuai kategori
     public const KUOTA_AWAL = [
-        'RT_Desil_1_2' => 20,
-        'RT_Desil_3_4' => 20,
+        'RT_Desil_1_2' => 10,
+        'RT_Desil_3_4' => 10,
         'UMKM_Mikro' => 20,
     ];
 
@@ -47,7 +47,7 @@ class Penerima extends Model
 
     public function getKuotaAwalAttribute(): int
     {
-        return self::KUOTA_AWAL[$this->kategori] ?? 20;
+        return self::KUOTA_AWAL[$this->kategori] ?? 10;
     }
 
     public function getPersenKuotaAttribute(): int
