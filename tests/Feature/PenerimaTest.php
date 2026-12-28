@@ -17,7 +17,7 @@ class PenerimaTest extends TestCase
             'nik_nib' => '3201011203900001',
             'nama_penerima' => 'Siti Aminah',
             'kategori' => 'RT_Desil_1_2',
-            'sisa_kuota' => 15,
+            'sisa_kuota' => 8,
             'no_hp' => '081234567890',
         ], $overrides);
     }
@@ -188,7 +188,7 @@ class PenerimaTest extends TestCase
             'nik_nib' => '3201011203900001',
             'nama_penerima' => 'Nama Diperbarui',
             'kategori' => 'RT_Desil_3_4',
-            'sisa_kuota' => 18,
+            'sisa_kuota' => 8,
             'no_hp' => '085600001111',
         ]);
 
@@ -198,7 +198,7 @@ class PenerimaTest extends TestCase
             'id_penerima' => $penerima->id_penerima,
             'nama_penerima' => 'Nama Diperbarui',
             'kategori' => 'RT_Desil_3_4',
-            'sisa_kuota' => 18,
+            'sisa_kuota' => 8,
             'no_hp' => '085600001111',
         ]);
     }
@@ -343,13 +343,21 @@ class PenerimaTest extends TestCase
 
     public function test_model_kuota_awal_dan_persen_kuota_dibatasi_0_sampai_100(): void
     {
-        $normal = new Penerima(['kategori' => 'RT_Desil_1_2', 'sisa_kuota' => 10]);
-        $this->assertSame(20, $normal->kuota_awal);
-        $this->assertSame(50, $normal->persen_kuota);
+        $rtNormal = new Penerima(['kategori' => 'RT_Desil_1_2', 'sisa_kuota' => 5]);
+        $this->assertSame(10, $rtNormal->kuota_awal);
+        $this->assertSame(50, $rtNormal->persen_kuota);
 
-        $diAtas = new Penerima(['kategori' => 'RT_Desil_3_4', 'sisa_kuota' => 25]);
-        $this->assertSame(20, $diAtas->kuota_awal);
-        $this->assertSame(100, $diAtas->persen_kuota);
+        $rtDiAtas = new Penerima(['kategori' => 'RT_Desil_3_4', 'sisa_kuota' => 15]);
+        $this->assertSame(10, $rtDiAtas->kuota_awal);
+        $this->assertSame(100, $rtDiAtas->persen_kuota);
+
+        $umkmNormal = new Penerima(['kategori' => 'UMKM_Mikro', 'sisa_kuota' => 10]);
+        $this->assertSame(20, $umkmNormal->kuota_awal);
+        $this->assertSame(50, $umkmNormal->persen_kuota);
+
+        $umkmDiAtas = new Penerima(['kategori' => 'UMKM_Mikro', 'sisa_kuota' => 25]);
+        $this->assertSame(20, $umkmDiAtas->kuota_awal);
+        $this->assertSame(100, $umkmDiAtas->persen_kuota);
 
         $nol = new Penerima(['kategori' => 'UMKM_Mikro', 'sisa_kuota' => 0]);
         $this->assertSame(20, $nol->kuota_awal);
@@ -359,8 +367,8 @@ class PenerimaTest extends TestCase
         $this->assertSame(0, $negatif->persen_kuota);
 
         $fallback = new Penerima(['kategori' => 'Kategori_Tidak_Dikenal', 'sisa_kuota' => 5]);
-        $this->assertSame(20, $fallback->kuota_awal);
-        $this->assertSame(25, $fallback->persen_kuota);
+        $this->assertSame(10, $fallback->kuota_awal);
+        $this->assertSame(50, $fallback->persen_kuota);
     }
 
     public function test_index_menampilkan_bar_kuota_hijau_dan_merah_saat_dibawah_20_persen(): void
@@ -368,12 +376,12 @@ class PenerimaTest extends TestCase
         Penerima::create($this->validPayload([
             'nik_nib' => '3201011203900001',
             'nama_penerima' => 'Kuota Kritis',
-            'sisa_kuota' => 3, // 15%
+            'sisa_kuota' => 1, // 10% dari 10
         ]));
         Penerima::create($this->validPayload([
             'nik_nib' => '3201011203900002',
             'nama_penerima' => 'Kuota Aman',
-            'sisa_kuota' => 10, // 50%
+            'sisa_kuota' => 5, // 50% dari 10
         ]));
 
         $response = $this->get(route('penerima.index'));
@@ -382,9 +390,151 @@ class PenerimaTest extends TestCase
         $response->assertSee('role="progressbar"', false);
         $response->assertSee('aria-valuemin="0"', false);
         $response->assertSee('aria-valuemax="100"', false);
-        $response->assertSee('aria-valuenow="15"', false);
+        $response->assertSee('aria-valuenow="10"', false);
         $response->assertSee('background-color: #E24B4A;', false);
         $response->assertSee('aria-valuenow="50"', false);
         $response->assertSee('background-color: #1D9E75;', false);
+    }
+
+    public function test_store_rt_desil_1_2_kuota_11_ditolak_dan_10_diterima(): void
+    {
+        $ditolak = $this->from(route('penerima.create'))->post(route('penerima.store'), $this->validPayload([
+            'nik_nib' => '3201011203900011',
+            'kategori' => 'RT_Desil_1_2',
+            'sisa_kuota' => 11,
+        ]));
+
+        $ditolak->assertRedirect(route('penerima.create'));
+        $ditolak->assertSessionHasErrors([
+            'sisa_kuota' => 'Sisa kuota untuk kategori ini maksimal 10.',
+        ]);
+        $this->assertDatabaseCount('mst_penerima', 0);
+
+        $diterima = $this->post(route('penerima.store'), $this->validPayload([
+            'nik_nib' => '3201011203900010',
+            'kategori' => 'RT_Desil_1_2',
+            'sisa_kuota' => 10,
+        ]));
+
+        $diterima->assertRedirect(route('penerima.index'));
+        $diterima->assertSessionHas('success');
+        $this->assertDatabaseHas('mst_penerima', [
+            'nik_nib' => '3201011203900010',
+            'kategori' => 'RT_Desil_1_2',
+            'sisa_kuota' => 10,
+        ]);
+    }
+
+    public function test_store_rt_desil_3_4_kuota_11_ditolak_dan_10_diterima(): void
+    {
+        $ditolak = $this->from(route('penerima.create'))->post(route('penerima.store'), $this->validPayload([
+            'nik_nib' => '3201011203900021',
+            'kategori' => 'RT_Desil_3_4',
+            'sisa_kuota' => 11,
+        ]));
+
+        $ditolak->assertRedirect(route('penerima.create'));
+        $ditolak->assertSessionHasErrors([
+            'sisa_kuota' => 'Sisa kuota untuk kategori ini maksimal 10.',
+        ]);
+        $this->assertDatabaseCount('mst_penerima', 0);
+
+        $diterima = $this->post(route('penerima.store'), $this->validPayload([
+            'nik_nib' => '3201011203900020',
+            'kategori' => 'RT_Desil_3_4',
+            'sisa_kuota' => 10,
+        ]));
+
+        $diterima->assertRedirect(route('penerima.index'));
+        $diterima->assertSessionHas('success');
+        $this->assertDatabaseHas('mst_penerima', [
+            'nik_nib' => '3201011203900020',
+            'kategori' => 'RT_Desil_3_4',
+            'sisa_kuota' => 10,
+        ]);
+    }
+
+    public function test_store_umkm_mikro_kuota_21_ditolak_dan_20_diterima(): void
+    {
+        $ditolak = $this->from(route('penerima.create'))->post(route('penerima.store'), $this->validPayload([
+            'nik_nib' => '9120100123421',
+            'kategori' => 'UMKM_Mikro',
+            'sisa_kuota' => 21,
+        ]));
+
+        $ditolak->assertRedirect(route('penerima.create'));
+        $ditolak->assertSessionHasErrors([
+            'sisa_kuota' => 'Sisa kuota untuk kategori ini maksimal 20.',
+        ]);
+        $this->assertDatabaseCount('mst_penerima', 0);
+
+        $diterima = $this->post(route('penerima.store'), $this->validPayload([
+            'nik_nib' => '9120100123420',
+            'kategori' => 'UMKM_Mikro',
+            'sisa_kuota' => 20,
+        ]));
+
+        $diterima->assertRedirect(route('penerima.index'));
+        $diterima->assertSessionHas('success');
+        $this->assertDatabaseHas('mst_penerima', [
+            'nik_nib' => '9120100123420',
+            'kategori' => 'UMKM_Mikro',
+            'sisa_kuota' => 20,
+        ]);
+    }
+
+    public function test_update_menolak_kuota_melebihi_batas_dan_data_lama_tidak_berubah(): void
+    {
+        $rt = Penerima::create($this->validPayload([
+            'nik_nib' => '3201011203900031',
+            'nama_penerima' => 'RT Awal',
+            'kategori' => 'RT_Desil_1_2',
+            'sisa_kuota' => 7,
+        ]));
+
+        $rtResponse = $this->from(route('penerima.edit', $rt->id_penerima))
+            ->put(route('penerima.update', $rt->id_penerima), [
+                'nik_nib' => '3201011203900031',
+                'nama_penerima' => 'RT Berubah',
+                'kategori' => 'RT_Desil_1_2',
+                'sisa_kuota' => 11,
+                'no_hp' => '081234567890',
+            ]);
+
+        $rtResponse->assertRedirect(route('penerima.edit', $rt->id_penerima));
+        $rtResponse->assertSessionHasErrors([
+            'sisa_kuota' => 'Sisa kuota untuk kategori ini maksimal 10.',
+        ]);
+        $this->assertDatabaseHas('mst_penerima', [
+            'id_penerima' => $rt->id_penerima,
+            'nama_penerima' => 'RT Awal',
+            'sisa_kuota' => 7,
+        ]);
+
+        $umkm = Penerima::create($this->validPayload([
+            'nik_nib' => '9120100123431',
+            'nama_penerima' => 'UMKM Awal',
+            'kategori' => 'UMKM_Mikro',
+            'sisa_kuota' => 15,
+        ]));
+
+        $umkmResponse = $this->from(route('penerima.edit', $umkm->id_penerima))
+            ->put(route('penerima.update', $umkm->id_penerima), [
+                'nik_nib' => '9120100123431',
+                'nama_penerima' => 'UMKM Berubah',
+                'kategori' => 'UMKM_Mikro',
+                'sisa_kuota' => 21,
+                'no_hp' => '081234567890',
+            ]);
+
+        $umkmResponse->assertRedirect(route('penerima.edit', $umkm->id_penerima));
+        $umkmResponse->assertSessionHasErrors([
+            'sisa_kuota' => 'Sisa kuota untuk kategori ini maksimal 20.',
+        ]);
+        $this->assertDatabaseHas('mst_penerima', [
+            'id_penerima' => $umkm->id_penerima,
+            'nama_penerima' => 'UMKM Awal',
+            'sisa_kuota' => 15,
+        ]);
     }
 }

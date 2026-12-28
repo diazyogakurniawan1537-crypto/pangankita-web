@@ -75,9 +75,11 @@
             value="{{ old('sisa_kuota', $penerima->sisa_kuota ?? 0) }}"
             class="form-control @error('sisa_kuota') is-invalid @enderror"
             min="0"
+            max="{{ \App\Models\Penerima::KUOTA_AWAL[old('kategori', $penerima->kategori ?? '')] ?? 10 }}"
             step="1"
             required
         >
+        <div class="form-text">Maksimal 10 untuk Rumah Tangga, 20 untuk UMKM Mikro.</div>
         @error('sisa_kuota')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
@@ -110,3 +112,21 @@
         <i class="bi bi-check-lg me-1"></i> {{ $submitLabel ?? 'Simpan' }}
     </button>
 </div>
+
+@push('scripts')
+<script>
+    (function () {
+        const kuotaAwal = @json(\App\Models\Penerima::KUOTA_AWAL);
+        const kategoriSelect = document.getElementById('kategori');
+        const sisaKuotaInput = document.getElementById('sisa_kuota');
+        if (!kategoriSelect || !sisaKuotaInput) return;
+
+        const syncMaxKuota = () => {
+            sisaKuotaInput.max = kuotaAwal[kategoriSelect.value] ?? 10;
+        };
+
+        kategoriSelect.addEventListener('change', syncMaxKuota);
+        syncMaxKuota();
+    })();
+</script>
+@endpush

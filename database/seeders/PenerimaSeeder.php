@@ -17,21 +17,21 @@ class PenerimaSeeder extends Seeder
                 'nik_nib' => '3201011203850001',
                 'nama_penerima' => 'Siti Aminah',
                 'kategori' => 'RT_Desil_1_2',
-                'sisa_kuota' => 20,
+                'sisa_kuota' => 10,
                 'no_hp' => '081234567801',
             ],
             [
                 'nik_nib' => '3201012405800002',
                 'nama_penerima' => 'Budi Santoso',
                 'kategori' => 'RT_Desil_1_2',
-                'sisa_kuota' => 15,
+                'sisa_kuota' => 8,
                 'no_hp' => '081234567802',
             ],
             [
                 'nik_nib' => '3201010809790003',
                 'nama_penerima' => 'Ahmad Fauzi',
                 'kategori' => 'RT_Desil_1_2',
-                'sisa_kuota' => 20,
+                'sisa_kuota' => 10,
                 'no_hp' => null,
             ],
             [
@@ -45,7 +45,7 @@ class PenerimaSeeder extends Seeder
                 'nik_nib' => '3201011707880005',
                 'nama_penerima' => 'Hendra Wijaya',
                 'kategori' => 'RT_Desil_3_4',
-                'sisa_kuota' => 15,
+                'sisa_kuota' => 9,
                 'no_hp' => '081398760005',
             ],
             [
@@ -59,7 +59,7 @@ class PenerimaSeeder extends Seeder
                 'nik_nib' => '3201013004830007',
                 'nama_penerima' => 'Slamet Riyadi',
                 'kategori' => 'RT_Desil_1_2',
-                'sisa_kuota' => 20,
+                'sisa_kuota' => 10,
                 'no_hp' => '082145670007',
             ],
             [
